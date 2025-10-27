@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:snake_and_boll/blank_pixel.dart';
 import 'package:snake_and_boll/food_pixel.dart';
@@ -14,64 +15,146 @@ class Homepage extends StatefulWidget {
 enum Snakedirection { up, down, left, right }
 
 class _HomepageState extends State<Homepage> {
-  int rowsize = 10;
-  int totalnumberofsquares = 100;
+  bool gamehasstarted = false;
+  int rowsize = 20;
+  int totalnumberofsquares = 400;
+  int currentscore = 0;
   List<int> snakepos = [0, 1, 2];
-  int foodpos = 55;
+  int foodpos = Random().nextInt(400);
   var currentdirrection = Snakedirection.right;
   void startgame() {
+    gamehasstarted=true;
     Timer.periodic(Duration(milliseconds: 200), (timer) {
       setState(() {
         movesnake();
+        if (gameover()) {
+          timer.cancel();
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) {
+              return AlertDialog(
+                title: Text('Game over', style: TextStyle(color: Colors.red)),
+                content: Text('Your score is $currentscore'),
+                actions: [
+                  MaterialButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      newgame();
+                    },
+                    color: Colors.pink,
+                    child: Text('Play Again'),
+                  ),
+                ],
+              );
+            },
+          );
+        }
       });
     });
+  }
+  void newgame(){
+    setState(() {
+      snakepos=[0,1,2];
+      foodpos=Random().nextInt(100);
+      currentdirrection=Snakedirection.right;
+      gamehasstarted=false;
+      currentscore=0;
+    });
+  }
+
+  void eatfood() {
+    currentscore++;
+    while (snakepos.contains(foodpos)) {
+      foodpos = Random().nextInt(totalnumberofsquares);
+    }
   }
 
   void movesnake() {
     switch (currentdirrection) {
       case Snakedirection.right:
         {
-          if (snakepos.last % rowsize == 9) {
+          if (snakepos.last % rowsize == 19) {
             snakepos.add(snakepos.last + 1 - rowsize);
-          }
-          else{
+          } else {
             snakepos.add(snakepos.last + 1);
           }
-          snakepos.removeAt(0);
         }
 
         break;
       case Snakedirection.left:
         {
-          snakepos.add(snakepos.last - 1);
-          snakepos.removeAt(0);
+          if (snakepos.last % rowsize == 0) {
+            snakepos.add(snakepos.last - 1 + rowsize);
+          } else {
+            snakepos.add(snakepos.last - 1);
+          }
         }
 
         break;
       case Snakedirection.up:
         {
-          snakepos.add(snakepos.last - rowsize);
-          snakepos.removeAt(0);
+          if (snakepos.last < rowsize) {
+            snakepos.add(snakepos.last - rowsize + totalnumberofsquares);
+          } else {
+            snakepos.add(snakepos.last - rowsize);
+          }
         }
 
         break;
       case Snakedirection.down:
         {
-          snakepos.add(snakepos.last + rowsize);
-          snakepos.removeAt(0);
+          if (snakepos.last + rowsize > totalnumberofsquares) {
+            snakepos.add(snakepos.last + rowsize - totalnumberofsquares);
+          } else {
+            snakepos.add(snakepos.last + rowsize);
+          }
         }
 
         break;
     }
+    if (snakepos.last == foodpos) {
+      eatfood();
+    } else {
+      snakepos.removeAt(0);
+    }
+  }
+
+  bool gameover() {
+    List<int> bodysnake = snakepos.sublist(0, snakepos.length - 1);
+    if (bodysnake.contains(snakepos.last)) {
+      return true;
+    }
+    return false;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+        return Scaffold(
       backgroundColor: Colors.black,
       body: Column(
         children: [
-          Expanded(child: Container()),
+          Expanded(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Current Score ',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    Text(
+                      '$currentscore',
+                      style: TextStyle(color: Colors.white, fontSize: 20),
+                    ),
+                  ],
+                ),
+                
+              ],
+            ),
+          ),
           Expanded(
             child: GestureDetector(
               onVerticalDragUpdate: (details) {
@@ -99,8 +182,12 @@ class _HomepageState extends State<Homepage> {
                   crossAxisCount: rowsize,
                 ),
                 itemBuilder: (context, index) {
-                  if (snakepos.contains(index)) {
-                    return SnakePixel();
+                  if (index == snakepos.last) {
+                    return SnakePixel(snkeheadcolor: Colors.red);
+                    
+                  }
+                 else if (snakepos.contains(index)) {
+                    return SnakePixel(snkeheadcolor: Colors.white,);
                   } else if (foodpos == index) {
                     return FoodPixel();
                   } else {
@@ -115,8 +202,8 @@ class _HomepageState extends State<Homepage> {
             child: Container(
               child: Center(
                 child: MaterialButton(
-                  onPressed: startgame,
-                  color: Colors.pink,
+                  onPressed:gamehasstarted ? (){} :startgame,
+                  color:gamehasstarted ?Colors.grey : Colors.pink,
                   child: Text("Start"),
                 ),
               ),
