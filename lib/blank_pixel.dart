@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 class BlankPixel extends StatelessWidget {
-  const BlankPixel({super.key});
+  final Color? color;
+  const BlankPixel({super.key, this.color});    
 
   @override
   Widget build(BuildContext context) {
@@ -9,7 +10,7 @@ class BlankPixel extends StatelessWidget {
                     padding: const EdgeInsets.all(2.0),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.grey[900],
+                        color: color,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
